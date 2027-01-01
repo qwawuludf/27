@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Glow Up Pixels" />
+<title>Glow Up Pixels</title>
+<style>
+  :root {
+    --bg: #fdf8fb;
+    --card: #ffffff;
+    --text: #3a2e39;
+    --muted: #847483;
+    --border: #efe3ec;
+    --accent-dark: #b67ba6;
+    --p0: #f3edf1;
+    --p1: #f9d8e6;
+    --p2: #f8e3b8;
+    --p3: #cfe8d5;
+    --p4: #c6def1;
+    --p5: #d9c8f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom));
+  }
+  header { padding: 14px 2px 10px; }
+  h1 { font-size: 20px; margin: 0 0 6px; font-weight: 700; }
+  .date-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: #f4eaf1;
+    padding: 4px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    padding: 9px 6px;
+    border-radius: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(58,46,57,.08); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-title { font-weight: 700; font-size: 15px; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--p0); color: var(--muted); font-weight: 600; }
+  .badge.done { background: var(--p3); color: #2b583a; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .pill.on { background: var(--p5); border-color: #bfa5e6; color: #3c2a5c; }
+  .row {
+    display: flex;
+    flex-direction: column;
+    padding: 9px 0;
+    border-top: 1px solid var(--border);
+  }
+  .row:first-of-type { border-top: 0; padding-top: 2px; }
+  .row-label { display: flex; align-items: flex-start; gap: 10px; }
+  input[type="checkbox"] {
+    width: 21px;
+    height: 21px;
+    accent-color: var(--accent-dark);
+    margin: 1px 0 0;
+    flex-shrink: 0;
+  }
+  .due { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .due.now { color: #a14d76; font-weight: 600; }
+  input[type="text"], select {
+    width: 100%;
+    margin-top: 7px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    background: #fdfafd;
+    color: var(--text);
+  }
+  .btn-sm { border: 0; background: var(--p4); color: #244663; font-weight: 600; border-radius: 10px; padding: 7px 11px; font-size: 13px; }
+  .add-row { display: flex; gap: 8px; margin-top: 8px; }
+  .add-row input { margin-top: 0; }
+  .pixels-wrap { overflow-x: auto; padding-bottom: 4px; }
+  .pixels-grid { display: grid; grid-template-columns: 24px repeat(12, 1fr); gap: 3px; min-width: 320px; }
+  .m-hdr, .d-lbl { font-size: 10px; color: var(--muted); text-align: center; line-height: 16px; }
+  .px { height: 16px; border-radius: 4px; background: var(--p0); }
+  .px.empty { background: transparent; }
+  .px.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 10px; align-items: center; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 3px; vertical-align: middle; }
+  .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-day {
+    aspect-ratio: 1 / 1.05;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 4px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #fff;
+    color: var(--text);
+  }
+  .cal-day.sel { border: 2px solid var(--text); }
+  .dots { display: flex; gap: 2px; flex-wrap: wrap; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-dark); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Glow Up Pixels</h1>
+  <div class="date-row">
+    <button class="btn-sm" id="prevDay" aria-label="Previous day">‹</button>
+    <span id="dateLabel"></span>
+    <button class="btn-sm" id="nextDay" aria-label="Next day">›</button>
+    <button class="btn-sm" id="todayBtn">Today</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="today">Check-in</button>
+  <button class="tab" data-tab="pixels">Pixels</button>
+  <button class="tab" data-tab="calendar">Calendar</button>
+</div>
+
+<main id="todayView"></main>
+
+<section id="pixelsView" class="hidden">
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title" id="pixelYearTitle">Year in Pixels</span>
+      <select id="pixelFilter" style="width:auto;margin:0;padding:5px 8px;font-size:12px;">
+        <option value="all">All categories</option>
+        <option value="twoThirds">2/3 Look</option>
+        <option value="beauty">Beauty</option>
+        <option value="supps">Supplements</option>
+        <option value="cleaning">Cleaning</option>
+        <option value="finance">Finance</option>
+        <option value="mental">Mental health</option>
+      </select>
+    </div>
+    <div class="pixels-wrap"><div class="pixels-grid" id="pixelsGrid"></div></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--p0)"></i>None</span>
+      <span><i class="swatch" style="background:var(--p1)"></i>Low</span>
+      <span><i class="swatch" style="background:var(--p2)"></i>Some</span>
+      <span><i class="swatch" style="background:var(--p3)"></i>Good</span>
+      <span><i class="swatch" style="background:var(--p4)"></i>Great</span>
+      <span><i class="swatch" style="background:var(--p5)"></i>Full</span>
+    </div>
+  </div>
+</section>
+
+<section id="calendarView" class="hidden">
+  <div class="card">
+    <div class="cal-nav">
+      <button class="btn-sm" id="prevMonth">‹</button>
+      <strong id="calMonthLabel"></strong>
+      <button class="btn-sm" id="nextMonth">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <p class="due" style="margin:10px 0 0;">Dots mark auto-scheduled beauty tasks due that day. Tap any day to open it.</p>
+  </div>
+</section>
+
+<script>
+const KEY = "glowup_pixels_v1";
+const BEAUTY = [
+  { id: "shower", label: "Shower", days: 1 },
+  { id: "wash", label: "Wash hair", days: 3 },
+  { id: "shave", label: "Shave", days: 3 },
+  { id: "oil", label: "Oil hair", days: 2 },
+  { id: "mask", label: "Hair mask", days: 6 },
+  { id: "trim", label: "Trim hair", days: 28 }
+];
+const SUPPS = [
+  { id: "snri", label: "SNRI" },
+  { id: "iron", label: "Iron" },
+  { id: "vitd", label: "Vitamin D" }
+];
+const MONTHS = ["J","F","M","A","M","J","J","A","S","O","N","D"];
+const FULL_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse = (s) => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return fmt(d); };
+const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+  days: {},
+  nextDue: {},
+  mentalItems: ["Read", "Therapy", "Socialise"]
+};
+let selected = fmt(new Date());
+let calCursor = parse(selected);
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const getDay = (ds) => {
+  if (!state.days[ds]) {
+    state.days[ds] = {
+      look: [],
+      beauty: {},
+      supps: {},
+      cleaning: { trash: false, trashNote: "", bed: false, vacuum: false, laundry: false, laundryNote: "" },
+      finance: { type: "none", note: "" },
+      mental: {}
+    };
+  }
+  return state.days[ds];
+};
+
+function catRatio(ds, cat) {
+  const d = state.days[ds];
+  if (!d) return 0;
+  const r = {
+    twoThirds: d.look.length >= 2 ? 1 : d.look.length / 2,
+    beauty: Object.values(d.beauty).filter(Boolean).length / 3,
+    supps: Object.values(d.supps).filter(Boolean).length / SUPPS.length,
+    cleaning: [d.cleaning.trash, d.cleaning.bed, d.cleaning.vacuum, d.cleaning.laundry].filter(Boolean).length / 4,
+    finance: d.finance.type !== "none" || d.finance.note.trim() ? 1 : 0,
+    mental: state.mentalItems.length ? Object.values(d.mental).filter(Boolean).length / Math.min(2, state.mentalItems.length) : 0
+  };
+  if (cat !== "all") return Math.min(1, r[cat] || 0);
+  const vals = Object.values(r).map((v) => Math.min(1, v));
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+function pixelColor(ratio) {
+  if (ratio <= 0) return "var(--p0)";
+
+  if (ratio < 0.25) return "var(--p1)";
+  if (ratio < 0.5) return "var(--p2)";
+  if (ratio < 0.75) return "var(--p3)";
+  if (ratio < 0.99) return "var(--p4)";
+  return "var(--p5)";
+}
+
+function renderToday() {
+  const dObj = parse(selected);
+  document.getElementById("dateLabel").textContent = dObj.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+const day = getDay(selected);
+const root = document.getElementById("todayView");
+root.innerHTML = "";
+const c1 = document.createElement("div");
+c1.className = "card";
+const lookDone = day.look.length >= 2;
+c1.innerHTML = <div class="card-head"> <span class="card-title">2/3 — Hair, Makeup, Outfit</span> <span class="badge ${lookDone ? "done" : ""}">${day.look.length}/3${lookDone ? " done" : ""}</span> </div> <div class="pills"> ${["Hair","Makeup","Outfit"].map((opt) =><button class="pill ${day.look.includes(opt) ? "on" : ""}" data-look="${opt}">${opt}).join("")} </div>;
+c1.querySelectorAll("[data-look]").forEach((btn) => {
+btn.onclick = () => {
+const k = btn.dataset.look;
+day.look = day.look.includes(k) ? day.look.filter((x) => x !== k) : [...day.look, k];
+save(); renderAll();
+};
+});
+root.appendChild(c1);
+const c2 = document.createElement("div");
+c2.className = "card";
+c2.innerHTML = <div class="card-head"><span class="card-title">Beauty stuff</span></div>;
+BEAUTY.forEach((b) => {
+const due = state.nextDue[b.id];
+const isDue = !due || due <= selected;
+const row = document.createElement("div");
+row.className = "row";
+row.innerHTML = `
+`;
+row.querySelector("input").onchange = (e) => {
+day.beauty[b.id] = e.target.checked;
+if (e.target.checked) state.nextDue[b.id] = addDays(selected, b.days);
+save(); renderAll();
+};
+c2.appendChild(row);
+});
+root.appendChild(c2);
+const c3 = document.createElement("div");
+c3.className = "card";
+const sDone = SUPPS.filter((s) => day.supps[s.id]).length;
+c3.innerHTML = <div class="card-head"> <span class="card-title">Supplements</span> <span class="badge ${sDone === SUPPS.length ? "done" : ""}">${sDone}/${SUPPS.length}</span> </div> <div class="pills"> ${SUPPS.map((s) =><button class="pill ${day.supps[s.id] ? "on" : ""}" data-supp="${s.id}">${s.label}).join("")} </div>;
+c3.querySelectorAll("[data-supp]").forEach((btn) => {
+btn.onclick = () => {
+const k = btn.dataset.supp;
+day.supps[k] = !day.supps[k];
+save(); renderAll();
+};
+});
+root.appendChild(c3);
+const c4 = document.createElement("div");
+c4.className = "card";
+c4.innerHTML = `
+Cleaning
+<input type="checkbox" id="clTrash" ${day.cleaning.trash ? "checked" : ""} />Throw stuff out
+${day.cleaning.trash ? <input type="text" id="clTrashNote" placeholder="What did you throw out?" value="${esc(day.cleaning.trashNote)}" /> : ""}
+
+<input type="checkbox" id="clBed" ${day.cleaning.bed ? "checked" : ""} />Make bed
+<input type="checkbox" id="clVac" ${day.cleaning.vacuum ? "checked" : ""} />Vacuum
+<input type="checkbox" id="clLaundry" ${day.cleaning.laundry ? "checked" : ""} />Do laundry
+${day.cleaning.laundry ? <input type="text" id="clLaundryNote" placeholder="Sheets, lights, darks, towels..." value="${esc(day.cleaning.laundryNote)}" /> : ""}
+`;
+c4.querySelector("#clTrash").onchange = (e) => { day.cleaning.trash = e.target.checked; save(); renderAll(); };
+c4.querySelector("#clBed").onchange = (e) => { day.cleaning.bed = e.target.checked; save(); renderAll(); };
+c4.querySelector("#clVac").onchange = (e) => { day.cleaning.vacuum = e.target.checked; save(); renderAll(); };
+c4.querySelector("#clLaundry").onchange = (e) => { day.cleaning.laundry = e.target.checked; save(); renderAll(); };
+const tn = c4.querySelector("#clTrashNote");
+if (tn) tn.oninput = (e) => { day.cleaning.trashNote = e.target.value; save(); };
+const ln = c4.querySelector("#clLaundryNote");
+if (ln) ln.oninput = (e) => { day.cleaning.laundryNote = e.target.value; save(); };
+root.appendChild(c4);
+const c5 = document.createElement("div");
+c5.className = "card";
+c5.innerHTML = <div class="card-head"><span class="card-title">Finance</span></div> <div class="pills"> ${[["none","Neither"],["made","Made money"],["spent","Spent money"],["both","Both"]].map(([v,lbl]) =><button class="pill ${day.finance.type === v ? "on" : ""}" data-fin="${v}">${lbl}).join("")} </div> <input type="text" id="finNote" placeholder="How? (shift, refund, coffee, groceries...)" value="${esc(day.finance.note)}" />;
+c5.querySelectorAll("[data-fin]").forEach((btn) => {
+btn.onclick = () => { day.finance.type = btn.dataset.fin; save(); renderAll(); };
+});
+c5.querySelector("#finNote").oninput = (e) => { day.finance.note = e.target.value; save(); };
+root.appendChild(c5);
+const c6 = document.createElement("div");
+c6.className = "card";
+c6.innerHTML = <div class="card-head"><span class="card-title">Mental health</span></div> <div class="pills"> ${state.mentalItems.map((m) =><button class="pill ${day.mental[m] ? "on" : ""}" data-mh="${esc(m)}">${esc(m)}).join("")} </div> <div class="add-row"> <input type="text" id="newMh" placeholder="Add item (journal, walk...)" /> <button class="btn-sm" id="addMhBtn">Add</button> </div>;
+c6.querySelectorAll("[data-mh]").forEach((btn) => {
+btn.onclick = () => {
+const k = btn.dataset.mh;
+day.mental[k] = !day.mental[k];
+save(); renderAll();
+};
+});
+c6.querySelector("#addMhBtn").onclick = () => {
+const val = c6.querySelector("#newMh").value.trim();
+if (val && !state.mentalItems.includes(val)) {
+state.mentalItems.push(val);
+day.mental[val] = true;
+save(); renderAll();
+}
+};
+root.appendChild(c6);
+}
+function renderPixels() {
+const year = parse(selected).getFullYear();
+const cat = document.getElementById("pixelFilter").value;
+document.getElementById("pixelYearTitle").textContent = ${year} in Pixels;
+const grid = document.getElementById("pixelsGrid");
+grid.innerHTML = <div></div> + MONTHS.map((m) => <div class="m-hdr">${m}</div>).join("");
+for (let d = 1; d <= 31; d++) {
+grid.insertAdjacentHTML("beforeend", <div class="d-lbl">${d}</div>);
+for (let m = 0; m < 12; m++) {
+const dt = new Date(year, m, d);
+if (dt.getMonth() !== m) {
+grid.insertAdjacentHTML("beforeend", <div class="px empty"></div>);
+continue;
+}
+const ds = fmt(dt);
+const el = document.createElement("div");
+el.className = px ${ds === selected ? "sel" : ""};
+el.style.background = pixelColor(catRatio(ds, cat));
+el.title = ds;
+el.onclick = () => { selected = ds; switchTab("today"); renderAll(); };
+grid.appendChild(el);
+}
+}
+}
+function renderCalendar() {
+const y = calCursor.getFullYear(), m = calCursor.getMonth();
+document.getElementById("calMonthLabel").textContent = ${FULL_MONTHS[m]} ${y};
+const grid = document.getElementById("calGrid");
+grid.innerHTML = ["M","T","W","T","F","S","S"].map((w) => <div class="m-hdr">${w}</div>).join("");
+const first = (new Date(y, m, 1).getDay() + 6) % 7;
+for (let i = 0; i < first; i++) grid.insertAdjacentHTML("beforeend", <div></div>);
+const total = new Date(y, m + 1, 0).getDate();
+for (let d = 1; d <= total; d++) {
+const ds = fmt(new Date(y, m, d));
+const dueCount = BEAUTY.filter((b) => state.nextDue[b.id] === ds).length;
+const cell = document.createElement("button");
+cell.className = cal-day ${ds === selected ? "sel" : ""};
+cell.style.background = pixelColor(catRatio(ds, "all"));
+cell.innerHTML = <span>${d}</span><div class="dots">${"<i class='dot'></i>".repeat(dueCount)}</div>;
+cell.onclick = () => { selected = ds; switchTab("today"); renderAll(); };
+grid.appendChild(cell);
+}
+}
+function switchTab(name) {
+document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+document.getElementById("todayView").classList.toggle("hidden", name !== "today");
+document.getElementById("pixelsView").classList.toggle("hidden", name !== "pixels");
+document.getElementById("calendarView").classList.toggle("hidden", name !== "calendar");
+}
+function renderAll() { renderToday(); renderPixels(); renderCalendar(); }
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => switchTab(t.dataset.tab));
+document.getElementById("prevDay").onclick = () => { selected = addDays(selected, -1); renderAll(); };
+document.getElementById("nextDay").onclick = () => { selected = addDays(selected, 1); renderAll(); };
+document.getElementById("todayBtn").onclick = () => { selected = fmt(new Date()); renderAll(); };
+document.getElementById("pixelFilter").onchange = renderPixels;
+document.getElementById("prevMonth").onclick = () => { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(); };
+document.getElementById("nextMonth").onclick = () => { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(); };
+renderAll();
