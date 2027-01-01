@@ -1,6 +1,4 @@
-from pathlib import Path
-
-html = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -65,7 +63,7 @@ h1{font:normal 27px Georgia,serif;margin:0 0 5px} h2{font:normal 20px Georgia,se
 .day .dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#b77d8b;bottom:4px;left:calc(50% - 2px)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:10px;color:var(--muted)}
 .pixel-grid{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin:15px 0}
-.pixel{aspect-ratio:1;border-radius:3px;background:#eee8e7}.pixel[data-level="1"]{background:#f0dce0}.pixel[data-level="2"]{background:#e5d9ed}.pixel[data-level="3"]{background:#d9e8e1}.pixel[data-level="4"]{background:#c6d9e9}
+.pixel{aspect-ratio:1;border-radius:3px;background:#eee8e7;border:0;min-width:0;padding:0}.pixel:focus{outline:2px solid var(--ink);outline-offset:2px}.pixel-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}.pixel-controls label{font-size:10px;color:var(--muted)}.pixel-controls select{display:block;width:100%;margin-top:5px;border:1px solid var(--line);border-radius:10px;padding:9px;background:#fffdfb;color:var(--ink);font-size:12px}.pixel-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:13px}.pixel-legend span{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted)}.swatch{width:9px;height:9px;border-radius:2px;display:inline-block}
 .month-labels{display:grid;grid-template-columns:repeat(12,1fr);font-size:9px;color:var(--muted);text-align:center;gap:2px}
 .day-detail{margin-top:13px}.empty{padding:25px;text-align:center;color:var(--muted);font:italic 15px Georgia,serif}
 .settings-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -88,7 +86,10 @@ h1{font:normal 27px Georgia,serif;margin:0 0 5px} h2{font:normal 20px Georgia,se
 </div>
 <div id="pixelsView" class="hidden">
   <h1>Year in Pixels</h1><p class="muted small">One tiny square for each day. Your colour reflects how much you checked in.</p>
-  <div class="card"><div class="section-head"><h2 id="pixelYear"></h2><span class="small muted">daily snapshot</span></div><div class="pixel-grid" id="pixelGrid"></div><div class="legend"><span>○ no check-ins</span><span style="color:#d99eaa">■ a little</span><span style="color:#b89acb">■ some</span><span style="color:#83aa98">■ lots</span><span style="color:#7199b5">■ nearly all</span></div></div>
+  <div class="card"><div class="section-head"><h2 id="pixelYear"></h2><span class="small muted">daily snapshot</span></div>
+  <div class="pixel-controls"><label>Show<select id="pixelCategory"><option value="all">All categories</option><option value="look">2 / 3 look</option><option value="beauty">Beauty</option><option value="essentials">Daily essentials</option><option value="cleaning">Cleaning</option><option value="mental">Mental health</option><option value="finance">Finance</option></select></label>
+  <label>Specific habit<select id="pixelHabit"><option value="all">All habits in category</option></select></label></div>
+  <div class="pixel-grid" id="pixelGrid"></div><div class="pixel-legend" id="pixelLegend"></div><p class="small muted">Each colour is one completed habit. A day with two completed habits is split into two equal colours.</p></div>
 </div>
 <div id="settingsView" class="hidden">
   <h1>Your settings</h1><p class="muted small">Your check-ins are saved on this device in this browser.</p>
@@ -113,10 +114,13 @@ const todayKey=()=>localDate(new Date());
 function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function dateAdd(key,n){let d=new Date(key+'T12:00:00');d.setDate(d.getDate()+n);return localDate(d)}
 function pretty(key){return new Date(key+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}
-const recurring=[['Shower',1],['Oil hair',2],['Wash hair',3],['Shave',3],['Hair mask',6],['Trim hair',28]];
+const recurring=[['Shower',1],['Oil hair',2],['Wash hair',3],['Shave',3],['Hair mask',6],['Trim hair',28],['Paint nails',7],['Remove old nail polish',7],['Moisturise',1],['Exfoliate',7],['Clean makeup brushes',7],['Wash makeup sponges',7],['Change pillowcases',7],['Change bedsheets',7]];
 const defaults={beauty:Object.fromEntries(recurring.map(([n,days])=>[n,{interval:days,next:todayKey()}]))};
 let state=JSON.parse(localStorage.getItem('glowPixelsData')||'null')||{days:{},beauty:defaults.beauty,custom:[]};
-if(!state.beauty)state.beauty=defaults.beauty;if(!state.custom)state.custom=[];
+if(!state.beauty)state.beauty={};
+// Add newly introduced routines to existing saves without overwriting previous schedules.
+recurring.forEach(([name,days])=>{if(!state.beauty[name])state.beauty[name]={interval:days,next:todayKey()};else state.beauty[name].interval=days;});
+if(!state.days)state.days={};if(!state.custom)state.custom=[];
 let view='today',calDate=new Date(),selectedDate=todayKey();
 function save(){localStorage.setItem('glowPixelsData',JSON.stringify(state))}
 function dayData(key){return state.days[key]||(state.days[key]={checks:{},notes:{},finance:{}})}
@@ -131,7 +135,7 @@ $('#headerDate').textContent=new Date().toLocaleDateString(undefined,{day:'numer
 $('#greeting').textContent=new Date().getHours()<12?'A fresh little morning.':new Date().getHours()<18?'A fresh little afternoon.':'A little evening reset.';
 let look=['Hair','Makeup','Outfit'].map(x=>`<label class="look-item"><input type="checkbox" data-check="look-${x.toLowerCase()}" ${c['look-'+x.toLowerCase()]?'checked':''}>${x}</label>`).join('');
 let lookCount=['hair','makeup','outfit'].filter(x=>c['look-'+x]).length;
-let beauty=recurring.map(([name,interval])=>{let b=state.beauty[name];let due=b.next<=key;return `<div class="task ${!due?'done':''}"><label><input type="checkbox" data-beauty="${name}" ${due?'':'disabled'}><span class="task-name">${name}</span></label><span class="task-note">${due?'Due':'Due '+pretty(b.next)}</span></div>`}).join('');
+let beauty=recurring.filter(([name])=>{let b=state.beauty[name];return b.next<=key||b.last===key;}).map(([name,interval])=>{let b=state.beauty[name];let due=b.next<=key;let completed=b.last===key;return `<div class="task ${completed?'done':''}"><label><input type="checkbox" data-beauty="${name}" ${completed?'checked':''}><span class="task-name">${name}</span></label><span class="task-note">${completed?'Done · tap to undo':'Due today'}</span></div>`}).join('');
 let custom=state.custom.map((x,i)=>task(key,'custom-'+i,escapeHtml(x))).join('');
 let mental=task(key,'read','Read')+task(key,'therapy','Therapy')+task(key,'socialise','Socialise')+custom+`<div class="inline-form"><input id="newCustom" placeholder="Add your own check-in"><button class="primary" id="addCustom">Add</button></div>`;
 let finance=d.finance||{};let financeHtml=`<div class="finance-grid"><div class="finance-box"><label><input type="checkbox" data-finance-check="made" ${finance.made?'checked':''}> Made money</label><input data-finance="madeNote" placeholder="How?" value="${escapeHtml(finance.madeNote||'')}"></div><div class="finance-box"><label><input type="checkbox" data-finance-check="spent" ${finance.spent?'checked':''}> Spent money</label><input data-finance="spentNote" placeholder="How?" value="${escapeHtml(finance.spentNote||'')}"></div></div>`;
@@ -139,13 +143,13 @@ let allChecks=Object.values(c).filter(Boolean).length,possible=Object.keys(c).le
 $('#progressText').textContent=(possible?Math.round(allChecks/possible*100):0)+'%';$('#progressFill').style.width=(possible?Math.min(100,allChecks/possible*100):0)+'%';
 $('#todayContent').innerHTML=
 category('✿','2 / 3 look',`<div class="look-grid">${look}</div><div class="look-result">${lookCount>=2?'Look complete ✓':lookCount+' of 3 · '+(2-lookCount)+' more to complete'}</div>`)+
-category('♡','Beauty routine',beauty)+
+(beauty?category('♡','Beauty routine',beauty):'')+
 category('☼','Daily essentials',task(key,'snri','SNRI')+task(key,'iron','Iron')+task(key,'vitamin-d','Vitamin D')+task(key,'drink-water','Drink water')+task(key,'meditate','Meditate'))+
 category('⌂','A little cleaning',notePrompt(key,'throw-out','Throw stuff out','What did you throw out?')+task(key,'make-bed','Make bed')+task(key,'vacuum','Vacuum')+notePrompt(key,'laundry','Do laundry','What kind of load? e.g. sheets, lights, darks'))+
 category('＄','Money today',financeHtml)+
 category('☾','Mind & life',mental);
 $('#todayContent').querySelectorAll('[data-check]').forEach(el=>el.addEventListener('change',()=>setCheck(key,el.dataset.check,el.checked)));
-$('#todayContent').querySelectorAll('[data-beauty]').forEach(el=>el.addEventListener('change',()=>{let b=state.beauty[el.dataset.beauty];b.last=key;b.next=dateAdd(key,b.interval);save();render()}));
+$('#todayContent').querySelectorAll('[data-beauty]').forEach(el=>el.addEventListener('change',()=>{let b=state.beauty[el.dataset.beauty],checkId='beauty-'+el.dataset.beauty;if(el.checked){b.previousNext=b.next;b.last=key;b.next=dateAdd(key,b.interval);dayData(key).checks[checkId]=true;}else{b.next=b.previousNext||key;delete b.previousNext;delete b.last;dayData(key).checks[checkId]=false;}save();render()}));
 $('#todayContent').querySelectorAll('[data-note]').forEach(el=>el.addEventListener('change',()=>{dayData(key).notes[el.dataset.note]=el.value;save()}));
 $('#todayContent').querySelectorAll('[data-finance-check]').forEach(el=>el.addEventListener('change',()=>{dayData(key).finance[el.dataset.financeCheck]=el.checked;save();render()}));
 $('#todayContent').querySelectorAll('[data-finance]').forEach(el=>el.addEventListener('change',()=>{dayData(key).finance[el.dataset.finance]=el.value;save()}));
@@ -161,11 +165,32 @@ let dd=state.days[selectedDate],completed=dd?Object.entries(dd.checks||{}).filte
 let due=Object.entries(state.beauty).filter(([n,b])=>b.next===selectedDate).map(([n])=>n);
 $('#calendarDetail').innerHTML=`<h2>${pretty(selectedDate)}</h2><p class="small muted">Completed check-ins</p>${completed.length?'<p class="small">'+completed.map(escapeHtml).join(' · ')+'</p>':'<p class="small muted">No check-ins recorded.</p>'}<p class="small muted">Beauty tasks due</p>${due.length?'<p class="small">'+due.map(escapeHtml).join(' · ')+'</p>':'<p class="small muted">Nothing scheduled.</p>'}`;
 }
+const pixelItems=[
+ {id:'look-hair',name:'Hair',cat:'look',color:'#e8b9c4'}, {id:'look-makeup',name:'Makeup',cat:'look',color:'#d7b9df'}, {id:'look-outfit',name:'Outfit',cat:'look',color:'#b8cce5'},
+ {id:'beauty-Shower',name:'Shower',cat:'beauty',color:'#f1c6bd'}, {id:'beauty-Oil hair',name:'Oil hair',cat:'beauty',color:'#e5c7a4'}, {id:'beauty-Wash hair',name:'Wash hair',cat:'beauty',color:'#d6b9d9'}, {id:'beauty-Shave',name:'Shave',cat:'beauty',color:'#c4d8e9'}, {id:'beauty-Hair mask',name:'Hair mask',cat:'beauty',color:'#c5d9c6'}, {id:'beauty-Trim hair',name:'Trim hair',cat:'beauty',color:'#e9dcae'},
+ {id:'beauty-Paint nails',name:'Paint nails',cat:'beauty',color:'#e9b8c8'}, {id:'beauty-Remove old nail polish',name:'Remove old nail polish',cat:'beauty',color:'#c9b4d9'}, {id:'beauty-Moisturise',name:'Moisturise',cat:'beauty',color:'#e9d7b7'}, {id:'beauty-Exfoliate',name:'Exfoliate',cat:'beauty',color:'#d4c4e6'}, {id:'beauty-Clean makeup brushes',name:'Clean makeup brushes',cat:'beauty',color:'#bfd8d2'}, {id:'beauty-Wash makeup sponges',name:'Wash makeup sponges',cat:'beauty',color:'#c3d6eb'}, {id:'beauty-Change pillowcases',name:'Change pillowcases',cat:'beauty',color:'#e7c6bd'}, {id:'beauty-Change bedsheets',name:'Change bedsheets',cat:'beauty',color:'#d6dfc7'},
+ {id:'snri',name:'SNRI',cat:'essentials',color:'#e8b8c4'}, {id:'iron',name:'Iron',cat:'essentials',color:'#d6c0e5'}, {id:'vitamin-d',name:'Vitamin D',cat:'essentials',color:'#f0d99f'}, {id:'drink-water',name:'Drink water',cat:'essentials',color:'#b9d8e7'}, {id:'meditate',name:'Meditate',cat:'essentials',color:'#c8d9c5'},
+ {id:'throw-out',name:'Throw stuff out',cat:'cleaning',color:'#d8c3aa'}, {id:'make-bed',name:'Make bed',cat:'cleaning',color:'#e7c2ce'}, {id:'vacuum',name:'Vacuum',cat:'cleaning',color:'#b9d2c4'}, {id:'laundry',name:'Do laundry',cat:'cleaning',color:'#c4c8e4'},
+ {id:'read',name:'Read',cat:'mental',color:'#d5bce2'}, {id:'therapy',name:'Therapy',cat:'mental',color:'#c3d8c7'}, {id:'socialise',name:'Socialise',cat:'mental',color:'#efc6b5'},
+ {id:'finance-made',name:'Made money',cat:'finance',color:'#b8d4bd'}, {id:'finance-spent',name:'Spent money',cat:'finance',color:'#e9bdc4'}
+];
+function pixelItemList(){let items=[...pixelItems,...state.custom.map((name,i)=>({id:'custom-'+i,name,cat:'mental',color:['#e7c2ce','#c3d8c7','#d5bce2','#b9d2e7'][i%4]}))];return items}
+function renderPixelHabitOptions(){let cat=$('#pixelCategory').value,items=pixelItemList().filter(x=>cat==='all'||x.cat===cat);let previous=$('#pixelHabit').value;$('#pixelHabit').innerHTML='<option value="all">All habits in category</option>'+items.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('');if(items.some(x=>x.id===previous))$('#pixelHabit').value=previous;}
 function renderPixels(){
-let y=new Date().getFullYear();$('#pixelYear').textContent=y;let start=new Date(y,0,1),end=new Date(y,11,31),out='';
-for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){let k=localDate(d),checks=state.days[k]?.checks||{},n=Object.values(checks).filter(Boolean).length,level=n===0?0:n<=2?1:n<=5?2:n<=9?3:4;out+=`<div class="pixel" data-level="${level}" title="${k}: ${n} check-ins"></div>`}
-$('#pixelGrid').innerHTML=out;
+ let y=new Date().getFullYear();$('#pixelYear').textContent=y;renderPixelHabitOptions();
+ let category=$('#pixelCategory').value,habit=$('#pixelHabit').value,items=pixelItemList().filter(x=>(category==='all'||x.cat===category)&&(habit==='all'||x.id===habit));
+ let start=new Date(y,0,1),end=new Date(y,11,31),out='';
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+  let k=localDate(d),checks=state.days[k]?.checks||{},finance=state.days[k]?.finance||{},completed=items.filter(item=>item.id==='finance-made'?!!finance.made:item.id==='finance-spent'?!!finance.spent:!!checks[item.id]);
+  let colors=completed.map(x=>x.color);let bg=colors.length?`conic-gradient(${colors.map((c,i)=>`${c} ${i/colors.length*100}% ${(i+1)/colors.length*100}%`).join(',')})`:'#eee8e7';
+  out+=`<button class="pixel" style="background:${bg}" title="${k}: ${completed.map(x=>x.name).join(', ')||'No selected check-ins'}" aria-label="${k}: ${completed.map(x=>x.name).join(', ')||'No selected check-ins'}"></button>`;
+ }
+ $('#pixelGrid').innerHTML=out;
+ let legend=items.filter(x=>habit==='all').map(x=>`<span><i class="swatch" style="background:${x.color}"></i>${escapeHtml(x.name)}</span>`);
+ $('#pixelLegend').innerHTML=legend.length?legend.join(''):'<span>Select a habit to see its colour.</span>';
 }
+$('#pixelCategory').addEventListener('change',()=>{renderPixelHabitOptions();$('#pixelHabit').value='all';renderPixels()});
+$('#pixelHabit').addEventListener('change',renderPixels);
 function render(){if(view==='today')renderToday();if(view==='calendar')renderCalendar();if(view==='pixels')renderPixels()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===b));['today','calendar','pixels','settings'].forEach(v=>$('#'+v+'View').classList.toggle('hidden',v!==view));render()}));
 $('#prevMonth').addEventListener('click',()=>{calDate.setMonth(calDate.getMonth()-1);renderCalendar()});
@@ -174,8 +199,4 @@ $('#exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(
 $('#resetBtn').addEventListener('click',()=>{if(confirm('Clear all Glow Up Pixels data saved in this browser? This cannot be undone.')){localStorage.removeItem('glowPixelsData');location.reload()}});
 render();
 </script>
-</body></html>'''
-
-path = Path("/mnt/data/glow_up_pixels.html")
-path.write_text(html, encoding="utf-8")
-print(f"Created {path} ({path.stat().st_size:,} bytes)")
+</body></html>
